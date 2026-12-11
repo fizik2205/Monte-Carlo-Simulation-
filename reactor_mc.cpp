@@ -1,33 +1,3 @@
-// =============================================================================
-// reactor_mc.cpp  --  3D Monte Carlo neutron transport in a cylindrical reactor
-//
-// Question: how do the probabilities of SCATTERING, ABSORPTION and FISSION
-//           influence the lifetime and path length of neutrons?
-//
-// Model (one-group, monoenergetic, homogeneous medium):
-//   * Core: finite cylinder (radius R, height H) centred on the origin,
-//           vacuum boundary (a neutron that exits is lost = "leaked").
-//   * Free-flight distance  s = -ln(xi) / Sigma_t         (exponential law)
-//   * At each collision the reaction is chosen with probabilities
-//         P_s = Sigma_s/Sigma_t   (scatter    -> new isotropic direction)
-//         P_a = Sigma_a/Sigma_t   (capture    -> history ends)
-//         P_f = Sigma_f/Sigma_t   (fission    -> history ends, nu new neutrons)
-//     with P_s + P_a + P_f = 1.   (Sigma_a = radiative capture only.)
-//   * Lifetime = total path length / neutron speed (thermal, 2200 m/s).
-//   * Source neutrons are born uniformly in the core with isotropic direction.
-//
-// Tallies: path length, lifetime, #scatters, fate fractions, and the
-// single-generation multiplication factor  k = (fission neutrons)/(source n).
-//
-// Output (CSV, written to the output directory):
-//   histories_baseline.csv   one row per neutron for the baseline case
-//   tracks.csv               collision positions of a few neutrons (3D plot)
-//   sweeps.csv               summary statistics for all parameter sweeps
-//
-// Build:  g++ -O2 -std=c++17 -o reactor_mc reactor_mc.cpp
-// Run:    ./reactor_mc [neutrons_per_case=50000] [seed=12345] [outdir=.]
-// =============================================================================
-
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -162,7 +132,7 @@ History track_neutron(const Material& m, const Geometry& geo, Rng& g,
     return h;   // safety cap (never reached for physical parameters)
 }
 
-// ------------------------------- statistics ----------------------------------
+// statistics
 struct Summary {
     long n = 0;
     double mean_path = 0, se_path = 0;
@@ -205,7 +175,7 @@ Summary run_batch(const Material& m, const Geometry& geo, long N, Rng& g,
     return s;
 }
 
-// ------------------------------- output --------------------------------------
+// output
 void write_header(std::ofstream& f) {
     f << "sweep,sigma_t,p_s,p_a,p_f,nu,n,mean_path_cm,se_path_cm,mean_lifetime_s,"
          "se_lifetime_s,mean_scatters,frac_absorbed,frac_fission,frac_leaked,"
@@ -242,7 +212,7 @@ std::vector<double> linspace(double a, double b, int n) {
     return v;
 }
 
-// ------------------------------- main ----------------------------------------
+// main 
 int main(int argc, char** argv) {
     long N = (argc > 1) ? std::atol(argv[1]) : 50000;
     unsigned long long seed = (argc > 2) ? std::strtoull(argv[2], nullptr, 10) : 12345ULL;
@@ -256,7 +226,7 @@ int main(int argc, char** argv) {
     std::ofstream sweeps(out + "/sweeps.csv");
     write_header(sweeps);
 
-    // ---- 1) Baseline case with full per-neutron histories + 3D tracks --------
+    //1) Baseline case with full per-neutron histories + 3D tracks
     {
         Material m = make_material(0.10, 0.10);   // P_s=0.8, P_a=0.1, P_f=0.1
         std::ofstream hist(out + "/histories_baseline.csv");
@@ -275,21 +245,21 @@ int main(int argc, char** argv) {
                   << "  k (1 generation) = " << s.k << " +- " << s.se_k << "\n";
     }
 
-    // ---- 2) Sweep absorption probability (P_f fixed = 0.10) ------------------
+    //2) Sweep absorption probability (P_f fixed = 0.10) 
     for (double pa : linspace(0.02, 0.60, 15)) {
         Material m = make_material(pa, 0.10);
         write_row(sweeps, "absorption", m, run_batch(m, geo, N, rng));
     }
     std::cout << "Absorption sweep done.\n";
 
-    // ---- 3) Sweep fission probability (P_a fixed = 0.10) ---------------------
+    // 3) Sweep fission probability (P_a fixed = 0.10) 
     for (double pf : linspace(0.0, 0.40, 13)) {
         Material m = make_material(0.10, pf);
         write_row(sweeps, "fission", m, run_batch(m, geo, N, rng));
     }
     std::cout << "Fission sweep done.\n";
 
-    // ---- 4) Sweep scattering probability (P_a = P_f = (1-P_s)/2) -------------
+    // 4) Sweep scattering probability (P_a = P_f = (1-P_s)/2) 
     for (double ps : linspace(0.20, 0.98, 16)) {
         double q = (1.0 - ps) / 2.0;
         Material m = make_material(q, q);
@@ -297,7 +267,7 @@ int main(int argc, char** argv) {
     }
     std::cout << "Scattering sweep done.\n";
 
-    // ---- 5) 2D grid over (P_a, P_f) -------------------------------------------
+    // 5) 2D grid over (P_a, P_f) 
     long Ngrid = std::max(5000L, N / 4);
     for (double pa : linspace(0.02, 0.50, 13)) {
         for (double pf : linspace(0.02, 0.50, 13)) {
