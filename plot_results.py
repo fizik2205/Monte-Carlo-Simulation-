@@ -1,11 +1,3 @@
-#!/usr/bin/env python3
-"""
-plot_results.py -- visualise the output of reactor_mc (C++ Monte Carlo).
-
-Usage:  python3 plot_results.py [data_dir=.] [--show]
-Needs:  numpy, pandas, matplotlib
-Writes: fig1_distributions.png ... fig5_tracks3d.png into data_dir
-"""
 import sys
 from pathlib import Path
 
@@ -33,9 +25,7 @@ def save(fig, name):
     print("saved", D / name)
 
 
-# ---------------------------------------------------------------------------
 # Fig 1: baseline distributions of path length / lifetime / scatters, by fate
-# ---------------------------------------------------------------------------
 fig, ax = plt.subplots(1, 3, figsize=(16, 4.6))
 bins_p = np.logspace(-1, np.log10(hist.path_cm.max()), 70)
 for fate, g in hist.groupby("fate"):
@@ -57,9 +47,7 @@ ax[1].legend()
 fig.suptitle("Baseline: P_s=0.8, P_a=0.1, P_f=0.1", y=1.02)
 save(fig, "fig1_distributions.png")
 
-# ---------------------------------------------------------------------------
 # Fig 2-4: one-parameter sweeps (absorption, fission, scattering)
-# ---------------------------------------------------------------------------
 def sweep_figure(name, xcol, xlabel, fname, title):
     d = sw[sw.sweep == name].sort_values(xcol)
     fig, ax = plt.subplots(1, 4, figsize=(19, 4.6))
@@ -104,9 +92,7 @@ sweep_figure("fission", "p_f", "fission probability P_f", "fig3_sweep_fission.pn
 sweep_figure("scattering", "p_s", "scattering probability P_s", "fig4_sweep_scattering.png",
              "Effect of scattering probability (P_a = P_f = (1 − P_s)/2)")
 
-# ---------------------------------------------------------------------------
 # Fig 5: 2D maps over (P_a, P_f)
-# ---------------------------------------------------------------------------
 g = sw[sw.sweep == "grid"]
 pa_vals = np.sort(g.p_a.unique())
 pf_vals = np.sort(g.p_f.unique())
@@ -139,9 +125,7 @@ for a, col, scale, lab, cmap in [
 fig.suptitle("Joint influence of P_a and P_f (P_s = 1 − P_a − P_f);  black line: k = 1", y=1.02)
 save(fig, "fig5_grid_maps.png")
 
-# ---------------------------------------------------------------------------
 # Fig 6: 3D trajectories inside the cylindrical core
-# ---------------------------------------------------------------------------
 R, H = 50.0, 100.0
 fig = plt.figure(figsize=(7.5, 7))
 ax = fig.add_subplot(111, projection="3d")
